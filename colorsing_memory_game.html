@@ -144,6 +144,16 @@
   .modal ol { padding-left: 24px; }
   .modal-close { display:block; margin:18px auto 0; }
   .image-status { color:#c5c7d3; font-size:12px; min-height:20px; margin:4px auto 8px; }
+  .qualification-options { display:grid; gap:10px; margin:16px 0; }
+  .qualification-option { width:100%; padding:14px 12px; border:1px solid #777d9c; border-radius:12px; background:#343a59; color:#fff; cursor:pointer; text-align:center; }
+  .qualification-option strong { display:block; font-size:17px; }
+  .qualification-option span { display:block; margin-top:3px; color:#d2d4e2; font-size:13px; }
+  .qualification-response { white-space:pre-line; text-align:center; margin:16px 0; }
+  .participant-panel { background:#272b3b; border-radius:12px; padding:14px; margin-top:14px; }
+  .participant-panel ol { padding-left:28px; margin:8px 0 0; }
+  .participant-panel li { padding:4px 0; overflow-wrap:anywhere; }
+  .medal-list { list-style:none; padding-left:0 !important; }
+  .medal-list li { padding:6px 0; }
   @media (max-width: 360px) {
     #board { gap: 4px; }
     .card { border-radius: 7px; }
@@ -171,10 +181,7 @@
   </div>
 </div>
 
-<div class="player">
-  <label for="playerName" style="align-self:center">ぽよに呼ばれている名前</label>
-  <input id="playerName" maxlength="20" autocomplete="nickname" placeholder="毎回同じ名前で入力♪" required>
-</div>
+<input id="playerName" type="hidden" value="">
 <div id="imageStatus" class="image-status" aria-live="polite">イラストを準備しています。ゲームはいつでも始められます。</div>
 <div id="board" aria-label="神経衰弱のカード"></div>
 
@@ -193,14 +200,40 @@
   <div class="rank-tabs">
     <button type="button" class="active" data-rank="fast">タイムアタック</button>
     <button type="button" data-rank="moves">最短手数</button>
-    <button type="button" data-rank="days">プレイ日数</button>
+    <button type="button" data-rank="participants">今月の参加者</button>
     <button type="button" data-rank="all">歴代タイムアタック</button>
   </div>
   <div class="rank-panel" id="rankPanel"><p>ランキングを読み込み中…</p></div>
+  <div class="participant-panel" id="participantPanel">
+    <h3>今月の参加者</h3><p>参加者を読み込み中…</p>
+  </div>
 </section>
 <div class="note">
   共通ランキングにはクリア記録が保存されます。参加名は本人確認されません。<br>
   自己ベストはこの端末にも保存されます。ランキングへの反映には通信が必要です。
+</div>
+
+<div class="modal-backdrop open" id="qualificationModal" role="dialog" aria-modal="true" aria-labelledby="qualificationTitle">
+  <div class="modal">
+    <h2 id="qualificationTitle">今月の参加資格を選んでね</h2>
+    <div class="qualification-options" id="qualificationOptions">
+      <button class="qualification-option" type="button" data-qualification="member">
+        <strong>メンシプ໒꒱</strong><span>メンバーシップ加入者</span>
+      </button>
+      <button class="qualification-option" type="button" data-qualification="achieved">
+        <strong>今月5K獲得した！✨️</strong><span>今月の歌推しPt 5K達成</span>
+      </button>
+      <button class="qualification-option" type="button" data-qualification="notyet">
+        <strong>まだ！</strong><span>これから5Kを目指す！</span>
+      </button>
+    </div>
+    <div id="qualificationResponse" class="qualification-response" hidden></div>
+    <div class="player" id="qualificationNameArea" hidden>
+      <label for="qualificationName" style="align-self:center">ぽよに呼ばれている名前</label>
+      <input id="qualificationName" maxlength="20" autocomplete="nickname" placeholder="名前を入力してね">
+    </div>
+    <button class="action-button modal-close" id="qualificationContinue" type="button" hidden>ゲームをはじめる</button>
+  </div>
 </div>
 
 <div class="modal-backdrop" id="rulesModal" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
@@ -212,14 +245,14 @@
     もちろん、ランキングを気にせず遊ぶだけでも大歓迎です！</p>
     <h3>遊び方</h3>
     <ol>
-      <li>「ぽよに呼ばれている名前」を入力して「ゲームを始める」を押そう。</li>
+      <li>参加資格を選び、名前を入力してゲームを始めよう。</li>
       <li>カードがシャッフルされたら、好きなタイミングで最初の1枚をめくろう。その瞬間にタイム計測が始まるよ。</li>
       <li>カードを2枚ずつめくろう。</li>
       <li>同じ絵柄が出たらペア成立！</li>
       <li>違う絵柄ならカードは元に戻るよ。</li>
       <li>15組すべてそろえたらクリア！</li>
     </ol>
-    <p>2回目以降は前回の名前が自動で入るよ。名前を変えると、ランキングでは別のプレイヤーとして集計されるよ。同じ名前で遊ぶときは、毎回同じ表記にしてね！</p>
+    <p>参加資格の確認は、ページを開くたびに表示されるよ。ランキングや参加者リストで同じ人として集計されるように、毎回同じ名前で入力してね！</p>
     <button class="action-button modal-close" id="closeRules" type="button">閉じる</button>
   </div>
 </div>
@@ -253,12 +286,22 @@
   const rulesModal = document.getElementById("rulesModal");
   const rulesButton = document.getElementById("rulesButton");
   const closeRules = document.getElementById("closeRules");
+  const qualificationModal = document.getElementById("qualificationModal");
+  const qualificationOptions = document.getElementById("qualificationOptions");
+  const qualificationResponse = document.getElementById("qualificationResponse");
+  const qualificationNameArea = document.getElementById("qualificationNameArea");
+  const qualificationName = document.getElementById("qualificationName");
+  const qualificationContinue = document.getElementById("qualificationContinue");
+  const participantPanel = document.getElementById("participantPanel");
 
   const SUPABASE_URL = "https://whhkacmvdsncciclsnmw.supabase.co";
   const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_RX65B6PCsKcitE70f4UyNg_FB8niWGZ";
   const RECORDS_ENDPOINT = SUPABASE_URL + "/rest/v1/game_records";
+  const PARTICIPANTS_ENDPOINT = SUPABASE_URL + "/rest/v1/monthly_participants";
   let rankingMode = "fast";
   let cachedRecords = [];
+  let cachedParticipants = [];
+  let qualificationPassed = false;
 
   let deck = [];
   let firstCard = null;
@@ -275,7 +318,6 @@
   let gameReady = false;
 
   const bestKey = "poyoMemoryBestV1";
-  const playerNameKey = "poyoMemoryPlayerNameV1";
 
   function formatTime(seconds) {
     const mins = Math.floor(seconds / 60);
@@ -295,22 +337,6 @@
   function showBest() {
     const best = readBest();
     bestDisplay.textContent = best === null ? "--:--" : formatTime(best);
-  }
-
-  function restorePlayerName() {
-    try {
-      playerNameInput.value = localStorage.getItem(playerNameKey) || "";
-    } catch (e) {
-      playerNameInput.value = "";
-    }
-  }
-
-  function rememberPlayerName(name) {
-    try {
-      localStorage.setItem(playerNameKey, name);
-    } catch (e) {
-      // 名前の端末保存に失敗してもゲーム自体は続行する
-    }
   }
 
   function updateTimer() {
@@ -363,19 +389,33 @@
     });
   }
 
-  function startGame() {
-    const name = playerNameInput.value.trim().slice(0, 20);
+  async function startGame() {
+    if (!qualificationPassed) return;
+    const name = qualificationName.value.trim().slice(0, 20);
 
     if (!name) {
-      playerNameInput.focus();
-      message.textContent = "ゲームを始める前に「ぽよに呼ばれている名前」を入力してね！";
+      qualificationName.focus();
+      qualificationResponse.textContent = "名前を入力してね。";
+      qualificationResponse.hidden = false;
       return;
     }
 
-    // このプレイの記録名を開始時点で確定する
     activePlayerName = name;
     playerNameInput.value = name;
-    rememberPlayerName(name);
+    playerNameInput.disabled = true;
+    qualificationContinue.disabled = true;
+    qualificationResponse.textContent = "参加登録しています…";
+    qualificationResponse.hidden = false;
+    try {
+      await registerMonthlyParticipant(name);
+    } catch (error) {
+      qualificationResponse.textContent = "参加登録に失敗しました。通信状態を確認して、もう一度お試しください。";
+      qualificationContinue.disabled = false;
+      console.error(error);
+      return;
+    }
+    qualificationModal.classList.remove("open");
+    await loadParticipants();
 
     clearInterval(timerInterval);
     clearTimeout(flipTimeout);
@@ -407,6 +447,42 @@
     playerNameInput.disabled = true;
     restartButton.disabled = true;
     renderBoard();
+  }
+
+  async function registerMonthlyParticipant(name) {
+    const month = monthStartJST();
+    await apiFetch(PARTICIPANTS_ENDPOINT + "?on_conflict=month_start,player_name", {
+      method: "POST",
+      headers: { "Prefer": "resolution=ignore-duplicates,return=minimal" },
+      body: JSON.stringify({
+        month_start: month,
+        player_name: name,
+        clear_count: 0
+      })
+    });
+  }
+
+  async function loadParticipants() {
+    if (!configured()) return;
+    const month = monthStartJST();
+    const data = await apiFetch(PARTICIPANTS_ENDPOINT +
+      "?select=player_name,first_participated_at,clear_count&month_start=eq." +
+      encodeURIComponent(month) + "&order=first_participated_at.asc");
+    cachedParticipants = Array.isArray(data) ? data : [];
+    renderParticipants();
+    renderRanking();
+  }
+
+  function renderParticipants() {
+    const month = monthStartJST();
+    const title = `<h3>今月の参加者（${month.slice(0,7)}）</h3>`;
+    if (!cachedParticipants.length) {
+      participantPanel.innerHTML = title + "<p>まだ参加者はいません。</p>";
+      return;
+    }
+    participantPanel.innerHTML = title + "<ol>" + cachedParticipants.map(p =>
+      `<li>${esc(p.player_name)} — クリア回数：${Number(p.clear_count) || 0}回</li>`
+    ).join("") + "</ol>";
   }
 
   function flipCard(index) {
@@ -541,6 +617,7 @@
       });
       saveStatus.textContent = "記録を共通ランキングに保存しました。";
       await loadRankings();
+      await loadParticipants();
     } catch (error) {
       saveStatus.textContent = "記録を保存できませんでした。Supabase設定を確認してください。";
       console.error(error);
@@ -568,22 +645,26 @@
   }
 
   function renderRanking() {
-    if (!cachedRecords.length) {
-      rankPanel.innerHTML = "<p>まだ記録がありません。最初の記録を作ってみよう！</p>";
-      return;
-    }
     const month = monthStartJST();
     const monthly = cachedRecords.filter(r => r.played_on >= month);
     let title = "", rows = [];
+    const clearCounts = new Map(cachedParticipants.map(p => [p.player_name, Number(p.clear_count) || 0]));
 
-    if (rankingMode === "fast") {
+    if (rankingMode === "participants") {
+      rankPanel.innerHTML = "<h3>今月の参加者</h3><p>参加者一覧は下の欄に表示しています。</p>";
+      return;
+    } else if (rankingMode === "fast") {
       title = "タイムアタック（今月の最速クリアタイム）";
       const best = new Map();
       monthly.forEach(r => {
         if (!best.has(r.player_name) || r.clear_time_ms < best.get(r.player_name).clear_time_ms) best.set(r.player_name, r);
       });
-      rows = [...best.values()].sort((a,b)=>a.clear_time_ms-b.clear_time_ms).slice(0,10)
-        .map(r=>`${esc(r.player_name)} — ${timeText(r.clear_time_ms)}（${r.moves}手）`);
+      rows = [...best.values()].sort((a,b) =>
+        a.clear_time_ms-b.clear_time_ms ||
+        a.moves-b.moves ||
+        (clearCounts.get(b.player_name)||0)-(clearCounts.get(a.player_name)||0) ||
+        a.player_name.localeCompare(b.player_name,"ja")
+      ).slice(0,10).map((r,i)=>`${i<3?["🥇","🥈","🥉"][i]:String(i+1)+ "."} ${esc(r.player_name)} — ${timeText(r.clear_time_ms)}（${r.moves}手）`);
     } else if (rankingMode === "moves") {
       title = "最短手数（今月の最少手数）";
       const best = new Map();
@@ -591,29 +672,25 @@
         if (!best.has(r.player_name) || r.moves < best.get(r.player_name).moves ||
           (r.moves === best.get(r.player_name).moves && r.clear_time_ms < best.get(r.player_name).clear_time_ms)) best.set(r.player_name, r);
       });
-      rows = [...best.values()].sort((a,b)=>a.moves-b.moves || a.clear_time_ms-b.clear_time_ms).slice(0,10)
-        .map(r=>`${esc(r.player_name)} — ${r.moves}手（${timeText(r.clear_time_ms)}）`);
-    } else if (rankingMode === "days") {
-      title = "プレイ日数（今月プレイした日数）";
-      const days = new Map();
-      monthly.forEach(r => {
-        if (!days.has(r.player_name)) days.set(r.player_name, new Set());
-        days.get(r.player_name).add(r.played_on);
-      });
-      rows = [...days.entries()].sort((a,b)=>b[1].size-a[1].size || a[0].localeCompare(b[0],"ja"))
-        .slice(0,10).map(([name, dates])=>`${esc(name)} — ${dates.size}日`);
+      rows = [...best.values()].sort((a,b)=>
+        a.moves-b.moves ||
+        a.clear_time_ms-b.clear_time_ms ||
+        (clearCounts.get(b.player_name)||0)-(clearCounts.get(a.player_name)||0) ||
+        a.player_name.localeCompare(b.player_name,"ja")
+      ).slice(0,10).map((r,i)=>`${i<3?["🥇","🥈","🥉"][i]:String(i+1)+ "."} ${esc(r.player_name)} — ${r.moves}手（${timeText(r.clear_time_ms)}）`);
     } else {
       title = "歴代タイムアタック（歴代最速クリアタイム）";
       const best = new Map();
       cachedRecords.forEach(r => {
         if (!best.has(r.player_name) || r.clear_time_ms < best.get(r.player_name).clear_time_ms) best.set(r.player_name, r);
       });
-      rows = [...best.values()].sort((a,b)=>a.clear_time_ms-b.clear_time_ms).slice(0,10)
-        .map(r=>`${esc(r.player_name)} — ${timeText(r.clear_time_ms)}（${r.moves}手）`);
+      rows = [...best.values()].sort((a,b)=>a.clear_time_ms-b.clear_time_ms || a.moves-b.moves ||
+        a.player_name.localeCompare(b.player_name,"ja")).slice(0,10)
+        .map((r,i)=>`${i<3?["🥇","🥈","🥉"][i]:String(i+1)+ "."} ${esc(r.player_name)} — ${timeText(r.clear_time_ms)}（${r.moves}手）`);
     }
 
     rankPanel.innerHTML = `<h3>${title}</h3>` +
-      (rows.length ? `<ol>${rows.map(r=>`<li>${r}</li>`).join("")}</ol>` : "<p>今月の記録はまだありません。</p>");
+      (rows.length ? `<ol class="medal-list">${rows.map(r=>`<li>${r}</li>`).join("")}</ol>` : "<p>今月の記録はまだありません。</p>");
   }
 
   async function loadRankings() {
@@ -639,7 +716,35 @@
     rankingMode = button.dataset.rank;
     document.querySelectorAll("[data-rank]").forEach(b => b.classList.toggle("active", b === button));
     renderRanking();
+    if (rankingMode === "participants") renderParticipants();
   }));
+
+  qualificationOptions.querySelectorAll("[data-qualification]").forEach(button => {
+    button.addEventListener("click", () => {
+      const choice = button.dataset.qualification;
+      qualificationOptions.hidden = true;
+      qualificationResponse.hidden = false;
+      if (choice === "member") {
+        qualificationResponse.textContent = "いつもありがとう♡\\n今月のランキングの土台も任せますぞ👀✨️";
+      } else if (choice === "achieved") {
+        qualificationResponse.textContent = "5K獲得ありがとう♡\\nお名前を入力してゲームをはじめてね。";
+      } else {
+        qualificationResponse.textContent = "リンク押してくれてありがとう♡\\n歌推し5K〜特典になるので、沢山スーパーいいね♡で枠内コインを貯めて獲得してくれたら嬉しいです🎶\\n達成したらまた遊んでね✨️";
+        qualificationContinue.textContent = "閉じる";
+        qualificationContinue.hidden = false;
+        qualificationContinue.addEventListener("click", () => qualificationModal.classList.remove("open"), { once:true });
+        return;
+      }
+      qualificationPassed = true;
+      qualificationNameArea.hidden = false;
+      qualificationContinue.hidden = false;
+      qualificationContinue.textContent = "ゲームをはじめる";
+    });
+  });
+  qualificationContinue.addEventListener("click", () => {
+    if (qualificationContinue.textContent === "閉じる") return;
+    startGame();
+  });
 
   restartButton.addEventListener("click", startGame);
   rulesButton.addEventListener("click", () => rulesModal.classList.add("open"));
@@ -649,10 +754,19 @@
   });
 
   showBest();
-  restorePlayerName();
-  message.textContent = "名前を入力して「ゲームを始める」を押してね。名前を入力するまではカードをめくれません。";
+  playerNameInput.value = "";
+  playerNameInput.disabled = true;
+  restartButton.disabled = true;
+  message.textContent = "参加資格を確認してゲームを始めてね。";
   prepareImages();
   loadRankings();
+  loadParticipants().catch(error => {
+    participantPanel.innerHTML = "<h3>今月の参加者</h3><p>参加者リストを読み込めませんでした。</p>";
+    console.error(error);
+  });
+  window.addEventListener("pageshow", event => {
+    if (event.persisted) window.location.reload();
+  });
 })();
 </script>
 </body>
