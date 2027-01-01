@@ -154,6 +154,8 @@
   .participant-panel li { padding:4px 0; overflow-wrap:anywhere; }
   .medal-list { list-style:none; padding-left:0 !important; }
   .medal-list li { padding:6px 0; }
+  .participant-awards { margin-top:18px; padding-top:14px; border-top:1px solid #555b7a; }
+  .participant-awards h3 { margin:0 0 8px; }
   @media (max-width: 360px) {
     #board { gap: 4px; }
     .card { border-radius: 7px; }
@@ -191,7 +193,6 @@
 
 <div class="actions">
   <button class="action-button" id="restart" type="button">ゲームを始める</button>
-  <button class="action-button secondary-button" id="rulesButton" type="button">始める前に読んでね</button>
 </div>
 
 <div class="status" id="saveStatus" aria-live="polite">共通ランキングに接続しています…</div>
@@ -223,8 +224,8 @@
       <button class="qualification-option" type="button" data-qualification="achieved">
         <strong>今月5K獲得した！✨️</strong><span>今月の歌推しPt 5K達成</span>
       </button>
-      <button class="qualification-option" type="button" data-qualification="notyet">
-        <strong>まだ！</strong><span>これから5Kを目指す！</span>
+      <button class="qualification-option" type="button" data-qualification="view">
+        <strong>ランキングだけ見る</strong>
       </button>
     </div>
     <div id="qualificationResponse" class="qualification-response" hidden></div>
@@ -233,26 +234,22 @@
       <input id="qualificationName" maxlength="20" autocomplete="nickname" placeholder="名前を入力してね">
     </div>
     <button class="action-button modal-close" id="qualificationContinue" type="button" hidden>ゲームをはじめる</button>
+    <button class="action-button secondary-button modal-close" id="rulesButton" type="button">初めて遊ぶ方へ</button>
   </div>
 </div>
 
 <div class="modal-backdrop" id="rulesModal" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
   <div class="modal">
-    <h2 id="rulesTitle">始める前に読んでね</h2>
+    <h2 id="rulesTitle">初めて遊ぶ方へ</h2>
     <p>ぽよ神経衰弱へようこそ🌙</p>
-    <p>初めて遊ぶときはイラストの読み込みに少々お時間をいただきます。読み込みエラーになっていても、ゲームは始められます。最初はイラストを楽しみながら、ゆっくり楽しんでもらえたら嬉しいです♪</p>
-    <p>2回目以降は画像の読み込みが済んでいる場合もあるので、気が向いたらランキングにも挑戦してみてね☆<br>
-    もちろん、ランキングを気にせず遊ぶだけでも大歓迎です！</p>
+    <p>初めて遊ぶときはイラストの読み込みに少々お時間をいただく場合がありますが、ゲームは始められます。</p>
     <h3>遊び方</h3>
-    <ol>
-      <li>参加資格を選び、名前を入力してゲームを始めよう。</li>
-      <li>カードがシャッフルされたら、好きなタイミングで最初の1枚をめくろう。その瞬間にタイム計測が始まるよ。</li>
-      <li>カードを2枚ずつめくろう。</li>
-      <li>同じ絵柄が出たらペア成立！</li>
-      <li>違う絵柄ならカードは元に戻るよ。</li>
-      <li>15組すべてそろえたらクリア！</li>
-    </ol>
-    <p>参加資格の確認は、ページを開くたびに表示されるよ。ランキングや参加者リストで同じ人として集計されるように、毎回同じ名前で入力してね！</p>
+    <p>好きなタイミングで最初の1枚をめくろう。その瞬間にタイム計測が始まるよ。</p>
+    <p>カードを2枚ずつめくろう。</p>
+    <p>同じ絵柄が出たらペア成立！</p>
+    <p>違う絵柄ならカードは元に戻るよ。</p>
+    <p>15組すべてそろえたらクリア！</p>
+    <p>参加資格の確認は、ページを新しく開くたびに毎回表示されるよ。同じ名前でゲームを始めてね！</p>
     <button class="action-button modal-close" id="closeRules" type="button">閉じる</button>
   </div>
 </div>
@@ -299,6 +296,7 @@
   const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_RX65B6PCsKcitE70f4UyNg_FB8niWGZ";
   const RECORDS_ENDPOINT = SUPABASE_URL + "/rest/v1/game_records";
   const PARTICIPANTS_ENDPOINT = SUPABASE_URL + "/rest/v1/monthly_participants";
+  const RECORD_GAME_CLEAR_ENDPOINT = SUPABASE_URL + "/rest/v1/rpc/record_game_clear";
   let rankingMode = "fast";
   let cachedRecords = [];
   let cachedParticipants = [];
@@ -477,13 +475,26 @@
   function renderParticipants() {
     const month = monthStartJST();
     const title = `<h3>今月の参加者（${month.slice(0,7)}）</h3>`;
-    if (!cachedParticipants.length) {
-      participantPanel.innerHTML = title + "<p>まだ参加者はいません。</p>";
-      return;
-    }
-    participantPanel.innerHTML = title + "<ol>" + cachedParticipants.map(p =>
-      `<li>${esc(p.player_name)} — クリア回数：${Number(p.clear_count) || 0}回</li>`
-    ).join("") + "</ol>";
+    const participantList = cachedParticipants.length
+      ? "<ol>" + cachedParticipants.map(p =>
+          `<li>${esc(p.player_name)} — クリア回数：${Number(p.clear_count) || 0}回</li>`
+        ).join("") + "</ol>"
+      : "<p>まだ参加者はいません。</p>";
+
+    const awardees = cachedParticipants
+      .map(p => ({ player_name: p.player_name, clear_count: Number(p.clear_count) || 0 }))
+      .filter(p => p.clear_count >= 100)
+      .sort((a, b) => b.clear_count - a.clear_count || a.player_name.localeCompare(b.player_name, "ja"));
+    const awardList = awardees.length
+      ? "<ol class=\"medal-list\">" + awardees.map(p =>
+          `<li>${esc(p.player_name)} — ${p.clear_count}回</li>`
+        ).join("") + "</ol>"
+      : "<p>今月の表彰対象者はまだいません。</p>";
+
+    participantPanel.innerHTML = title +
+      "<h4>今月の参加者一覧</h4>" + participantList +
+      "<div class=\"participant-awards\"><h3>🌸 100回以上クリアありがとう表彰 🌸</h3>" +
+      awardList + "</div>";
   }
 
   function flipCard(index) {
@@ -597,7 +608,7 @@
 
   async function saveRecord() {
     if (!configured()) {
-      saveStatus.textContent = "Supabaseの公開用キーをHTMLに設定すると、共通ランキングに記録されます。";
+      saveStatus.textContent = "Supabaseの公開用キーの設定を確認してください。";
       return;
     }
     const name = activePlayerName;
@@ -606,21 +617,22 @@
       return;
     }
     try {
-      await apiFetch(RECORDS_ENDPOINT, {
+      // RPC内でgame_recordsへの保存と今月のclear_count加算を一括実行する。
+      // game_recordsへ直接INSERTしないことで二重保存を防ぐ。
+      await apiFetch(RECORD_GAME_CLEAR_ENDPOINT, {
         method: "POST",
         headers: { "Prefer": "return=minimal" },
         body: JSON.stringify({
-          player_name: name,
-          clear_time_ms: Math.max(1, Math.round(elapsedMs)),
-          moves: Math.max(1, moves),
-          played_on: new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Tokyo" })
+          p_player_name: name,
+          p_clear_time_ms: Math.max(1, Math.round(elapsedMs)),
+          p_moves: Math.max(1, moves)
         })
       });
-      saveStatus.textContent = "記録を共通ランキングに保存しました。";
+      saveStatus.textContent = "記録と今月のクリア回数を保存しました。";
       await loadRankings();
       await loadParticipants();
     } catch (error) {
-      saveStatus.textContent = "記録を保存できませんでした。Supabase設定を確認してください。";
+      saveStatus.textContent = "記録を保存できませんでした。通信状態とSupabaseの関数設定を確認してください。";
       console.error(error);
     }
   }
@@ -723,18 +735,23 @@
   qualificationOptions.querySelectorAll("[data-qualification]").forEach(button => {
     button.addEventListener("click", () => {
       const choice = button.dataset.qualification;
+
+      if (choice === "view") {
+        // 閲覧専用：参加資格を通過させず、名前入力・参加者登録・ゲーム開始を行わない。
+        qualificationPassed = false;
+        qualificationNameArea.hidden = true;
+        qualificationContinue.hidden = true;
+        qualificationModal.classList.remove("open");
+        message.textContent = "ランキングを見ていってね。ゲームに参加する場合は、ページを新しく開いてね。";
+        return;
+      }
+
       qualificationOptions.hidden = true;
       qualificationResponse.hidden = false;
       if (choice === "member") {
-        qualificationResponse.textContent = "いつもありがとう♡\\n今月のランキングの土台も任せますぞ👀✨️";
+        qualificationResponse.textContent = "いつもありがとう♡\n今月もいっぱい楽しんでね！";
       } else if (choice === "achieved") {
-        qualificationResponse.textContent = "5K獲得ありがとう♡\\nお名前を入力してゲームをはじめてね。";
-      } else {
-        qualificationResponse.textContent = "リンク押してくれてありがとう♡\\n歌推し5K〜特典になるので、沢山スーパーいいね♡で枠内コインを貯めて獲得してくれたら嬉しいです🎶\\n達成したらまた遊んでね✨️";
-        qualificationContinue.textContent = "閉じる";
-        qualificationContinue.hidden = false;
-        qualificationContinue.addEventListener("click", () => qualificationModal.classList.remove("open"), { once:true });
-        return;
+        qualificationResponse.textContent = "5K獲得ありがとう！\nお名前を入力してね";
       }
       qualificationPassed = true;
       qualificationNameArea.hidden = false;
@@ -742,10 +759,7 @@
       qualificationContinue.textContent = "ゲームをはじめる";
     });
   });
-  qualificationContinue.addEventListener("click", () => {
-    if (qualificationContinue.textContent === "閉じる") return;
-    startGame();
-  });
+  qualificationContinue.addEventListener("click", () => startGame());
 
   restartButton.addEventListener("click", startGame);
   rulesButton.addEventListener("click", () => rulesModal.classList.add("open"));
