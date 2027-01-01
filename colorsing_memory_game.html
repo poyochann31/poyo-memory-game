@@ -259,7 +259,7 @@
 
 <script>
 (() => {
-  // GitHubにアップロードした24枚のイラスト
+  // GitHubにアップロードした27枚のイラスト
   const pictures = [
     "card1.new.PNG", "card2.new.PNG", "card3.new.PNG",
     "card4.new.PNG", "card5.new.PNG", "card6.new.PNG",
@@ -269,7 +269,7 @@
     "card16.new.PNG", "card17.new.PNG", "card18.new.PNG",
     "card19.new.PNG", "card20.new.PNG", "card21.new.PNG",
     "card22.new.PNG", "card23.new.PNG", "card24.new.PNG",
-    "cardEX1.new.PNG", "cardEX2.new.PNG", "cardEX3.new.PNG"
+    "card25.new.PNG", "cardEX4.new.PNG", "cardEX5.new.PNG"
   ];
 
   const PAIRS_PER_GAME = 15;
@@ -421,7 +421,7 @@
     clearInterval(timerInterval);
     clearTimeout(flipTimeout);
 
-    // 24枚からランダムに15種類を選ぶ
+    // 27枚からランダムに15種類を選ぶ
     const selectedPictures = shuffle([...pictures]).slice(0, PAIRS_PER_GAME);
 
     // 選んだ15種類をそれぞれ2枚ずつにしてシャッフルする
